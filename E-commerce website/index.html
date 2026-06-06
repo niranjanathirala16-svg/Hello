@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopEase — E-Commerce Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --primary:#1a1a2e;--accent:#e94560;--accent2:#0f3460;
+    --bg:#f8f7f4;--card:#ffffff;--text:#1a1a2e;--muted:#6b7280;
+    --border:#e5e7eb;--success:#10b981;--warning:#f59e0b;--danger:#ef4444;
+    --sidebar:#16213e;--sidebar-text:#a8b2d8;
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  h1,h2,h3,h4,h5{font-family:'Syne',sans-serif}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#c73652;transform:translateY(-1px)}
+  .btn-secondary{background:transparent;border:1.5px solid var(--border);color:var(--text)}
+  .btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+  .btn-dark{background:var(--primary);color:#fff}
+  .btn-dark:hover{background:#2d2d50}
+  .btn-success{background:var(--success);color:#fff}
+  .btn-danger{background:var(--danger);color:#fff}
+  .btn-sm{padding:7px 14px;font-size:13px}
+  .btn-lg{padding:14px 28px;font-size:16px}
+  .input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;background:var(--card);color:var(--text);transition:border .2s;outline:none}
+  .input:focus{border-color:var(--accent)}
+  .card{background:var(--card);border-radius:16px;border:1px solid var(--border);padding:24px}
+  .badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+  .badge-success{background:#d1fae5;color:#065f46}
+  .badge-warning{background:#fef3c7;color:#92400e}
+  .badge-danger{background:#fee2e2;color:#991b1b}
+  .badge-info{background:#dbeafe;color:#1e40af}
+  .badge-gray{background:#f3f4f6;color:#374151}
+  .toast{position:fixed;top:24px;right:24px;z-index:9999;background:var(--primary);color:#fff;padding:14px 20px;border-radius:12px;font-size:14px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 40px rgba(0,0,0,.2);animation:slideIn .3s ease}
+  @keyframes slideIn{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
+  .modal{background:var(--card);border-radius:20px;padding:32px;max-width:500px;width:100%;max-height:90vh;overflow-y:auto}
+  /* Scrollbar */
+  ::-webkit-scrollbar{width:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useContext, createContext, useCallback } = React;
+
+// ─── Context ─────────────────────────────────────────────
+const AppContext = createContext(null);
+
+// ─── Initial seed data ────────────────────────────────────
+const SEED_PRODUCTS = [
+  { id:'p1', name:'Sony WH-1000XM5 Headphones', price:29999, category:'Electronics', stock:15, image:'🎧', desc:'Industry-leading noise cancellation with exceptional sound quality. Up to 30hr battery life.', rating:4.8, reviews:324 },
+  { id:'p2', name:'Nike Air Max 270', price:8999, category:'Footwear', stock:30, image:'👟', desc:'Nike Air Max 270 features Nike\'s biggest heel Air unit yet for an ultra-cushioned, comfortable ride.', rating:4.6, reviews:189 },
+  { id:'p3', name:'Apple iPad Pro 12.9"', price:89999, category:'Electronics', stock:8, image:'📱', desc:'Supercharged by the Apple M2 chip, the iPad Pro features a stunning 12.9‑inch Liquid Retina XDR display.', rating:4.9, reviews:512 },
+  { id:'p4', name:'Levi\'s 501 Original Jeans', price:3499, category:'Clothing', stock:50, image:'👖', desc:'The original blue jean since 1873. A cultural icon, the Levi\'s 501 Original Jeans are an authentically American classic.', rating:4.5, reviews:267 },
+  { id:'p5', name:'Dyson V15 Detect Vacuum', price:49999, category:'Home', stock:12, image:'🌀', desc:'Reveals the invisible with a laser that illuminates microscopic dust. Scientifically proves what you\'ve sucked up.', rating:4.7, reviews:143 },
+  { id:'p6', name:'The Alchemist — Paulo Coelho', price:399, category:'Books', stock:100, image:'📚', desc:'A special 25th anniversary edition of the extraordinary international bestseller, including a new Foreword by Paulo Coelho.', rating:4.9, reviews:2841 },
+  { id:'p7', name:'Fitbit Charge 6', price:14999, category:'Electronics', stock:20, image:'⌚', desc:'Advanced health & fitness tracker with built-in GPS, heart rate monitoring, and 7-day battery life.', rating:4.4, reviews:98 },
+  { id:'p8', name:'Instant Pot Duo 7-in-1', price:6999, category:'Home', stock:25, image:'🍲', desc:'7-in-1 multi-use programmable pressure cooker, slow cooker, rice cooker, steamer, sauté, yogurt maker and warmer.', rating:4.6, reviews:1523 },
+];
+
+const ADMIN_CREDENTIALS = { email: 'admin@shopease.com', password: 'admin123' };
+
+// ─── Storage helpers ──────────────────────────────────────
+const db = {
+  get: (k) => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+  init: () => {
+    if (!db.get('se_products')) db.set('se_products', SEED_PRODUCTS);
+    if (!db.get('se_users')) db.set('se_users', []);
+    if (!db.get('se_orders')) db.set('se_orders', []);
+  }
+};
+
+// ─── Icons ────────────────────────────────────────────────
+const Icon = ({ name, size=18 }) => {
+  const icons = {
+    home: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
+    cart: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>,
+    user: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+    logout: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
+    orders: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>,
+    plus: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+    check: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><polyline points="20 6 9 17 4 12"/></svg>,
+    bell: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>,
+    search: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+    trash: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>,
+    star: <svg viewBox="0 0 24 24" fill="currentColor" width={size} height={size}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
+    arrow: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>,
+    package: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 002 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>,
+    users: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>,
+    dashboard: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>,
+    back: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>,
+    cash: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>,
+    minus: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+    edit: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+    x: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width={size} height={size}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+  };
+  return icons[name] || null;
+};
+
+// ─── Toast ─────────────────────────────────────────────────
+const Toast = ({ msg, type, onClose }) => {
+  useEffect(() => { const t = setTimeout(onClose, 3500); return () => clearTimeout(t); }, []);
+  const colors = { success: '#10b981', error: '#ef4444', info: '#3b82f6', warning: '#f59e0b' };
+  return (
+    <div className="toast" style={{ borderLeft: `4px solid ${colors[type]||colors.info}` }}>
+      {type==='success' && <span style={{color:'#10b981'}}><Icon name="check" size={16}/></span>}
+      {type==='error' && <span style={{color:'#ef4444'}}><Icon name="x" size={16}/></span>}
+      <span>{msg}</span>
+    </div>
+  );
+};
+
+// ─── Navbar ────────────────────────────────────────────────
+const Navbar = () => {
+  const { user, cart, setPage, logout, setCurrentProduct } = useContext(AppContext);
+  const cartCount = cart.reduce((s,i) => s+i.qty, 0);
+  return (
+    <nav style={{background:var_('--primary'), padding:'0 32px', display:'flex', alignItems:'center', justifyContent:'space-between', height:64, position:'sticky', top:0, zIndex:100, boxShadow:'0 2px 20px rgba(0,0,0,.15)'}}>
+      <div style={{display:'flex', alignItems:'center', gap:8, cursor:'pointer'}} onClick={()=>setPage('dashboard')}>
+        <span style={{fontSize:24}}>🛍️</span>
+        <span style={{fontFamily:'Syne',fontWeight:700,fontSize:20,color:'#fff'}}>ShopEase</span>
+      </div>
+      <div style={{display:'flex', alignItems:'center', gap:8}}>
+        <button className="btn btn-secondary" style={{color:'#a8b2d8',borderColor:'rgba(168,178,216,.3)'}} onClick={()=>setPage('dashboard')}>
+          <Icon name="home" size={16}/>Shop
+        </button>
+        <button className="btn btn-secondary" style={{color:'#a8b2d8',borderColor:'rgba(168,178,216,.3)'}} onClick={()=>setPage('orders')}>
+          <Icon name="orders" size={16}/>Orders
+        </button>
+        <button className="btn btn-secondary" style={{color:'#a8b2d8',borderColor:'rgba(168,178,216,.3)',position:'relative'}} onClick={()=>setPage('cart')}>
+          <Icon name="cart" size={16}/>Cart
+          {cartCount>0 && <span style={{position:'absolute',top:-6,right:-6,background:'var(--accent)',color:'#fff',borderRadius:'50%',width:18,height:18,fontSize:11,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700}}>{cartCount}</span>}
+        </button>
+        <div style={{width:1,height:24,background:'rgba(255,255,255,.1)',margin:'0 4px'}}/>
+        <span style={{color:'#a8b2d8',fontSize:13}}>{user?.name?.split(' ')[0]}</span>
+        <button className="btn btn-primary btn-sm" onClick={logout}><Icon name="logout" size={14}/>Logout</button>
+      </div>
+    </nav>
+  );
+};
+
+// ─── Admin Sidebar ──────────────────────────────────────────
+const AdminSidebar = ({ activePage, setPage, logout }) => {
+  const items = [
+    { id:'admin-dashboard', label:'Dashboard', icon:'dashboard' },
+    { id:'admin-products', label:'Products', icon:'package' },
+    { id:'admin-add-product', label:'Add Product', icon:'plus' },
+    { id:'admin-orders', label:'Orders', icon:'orders' },
+    { id:'admin-customers', label:'Customers', icon:'users' },
+  ];
+  return (
+    <aside style={{width:240,background:'var(--sidebar)',minHeight:'calc(100vh - 64px)',display:'flex',flexDirection:'column',padding:'24px 0',position:'sticky',top:64,flexShrink:0}}>
+      <div style={{padding:'0 20px 20px',borderBottom:'1px solid rgba(255,255,255,.08)'}}>
+        <p style={{fontSize:11,textTransform:'uppercase',letterSpacing:1.5,color:'rgba(168,178,216,.5)',fontWeight:600}}>Admin Panel</p>
+      </div>
+      <nav style={{flex:1,padding:'12px 12px'}}>
+        {items.map(it => (
+          <button key={it.id} onClick={()=>setPage(it.id)} style={{
+            width:'100%',display:'flex',alignItems:'center',gap:10,padding:'10px 12px',borderRadius:8,
+            background: activePage===it.id ? 'rgba(233,69,96,.15)' : 'transparent',
+            color: activePage===it.id ? 'var(--accent)' : 'var(--sidebar-text)',
+            border:'none',cursor:'pointer',fontFamily:'DM Sans',fontSize:14,textAlign:'left',
+            transition:'all .2s'
+          }}>
+            <Icon name={it.icon} size={16}/>{it.label}
+          </button>
+        ))}
+      </nav>
+      <div style={{padding:'16px 20px',borderTop:'1px solid rgba(255,255,255,.08)'}}>
+        <button className="btn btn-danger btn-sm" style={{width:'100%',justifyContent:'center'}} onClick={logout}>
+          <Icon name="logout" size={14}/>Logout
+        </button>
+      </div>
+    </aside>
+  );
+};
+
+// ─── Rating Stars ───────────────────────────────────────────
+const Stars = ({ rating }) => (
+  <span style={{display:'flex',gap:2,alignItems:'center'}}>
+    {[1,2,3,4,5].map(i => (
+      <span key={i} style={{color: i<=Math.round(rating) ? '#f59e0b' : '#e5e7eb', fontSize:12}}>
+        <Icon name="star" size={12}/>
+      </span>
+    ))}
+    <span style={{fontSize:12,color:'var(--muted)',marginLeft:4}}>{rating}</span>
+  </span>
+);
+
+// ─── Product Card ───────────────────────────────────────────
+const ProductCard = ({ product }) => {
+  const { addToCart, setPage, setCurrentProduct, toast } = useContext(AppContext);
+  return (
+    <div style={{background:'var(--card)',borderRadius:16,border:'1px solid var(--border)',overflow:'hidden',transition:'transform .2s,box-shadow .2s',cursor:'pointer'}}
+      onMouseEnter={e=>{e.currentTarget.style.transform='translateY(-4px)';e.currentTarget.style.boxShadow='0 12px 40px rgba(0,0,0,.1)'}}
+      onMouseLeave={e=>{e.currentTarget.style.transform='none';e.currentTarget.style.boxShadow='none'}}>
+      <div style={{background:'linear-gradient(135deg,#f3f4f6,#e9ecef)',height:160,display:'flex',alignItems:'center',justifyContent:'center',fontSize:64}}
+        onClick={()=>{ setCurrentProduct(product); setPage('product'); }}>
+        {product.image}
+      </div>
+      <div style={{padding:16}} onClick={()=>{ setCurrentProduct(product); setPage('product'); }}>
+        <span className="badge badge-gray" style={{fontSize:11,marginBottom:8}}>{product.category}</span>
+        <h3 style={{fontSize:15,fontWeight:600,marginBottom:6,lineHeight:1.3}}>{product.name}</h3>
+        <Stars rating={product.rating}/>
+        <p style={{fontSize:13,color:'var(--muted)',marginTop:4,marginBottom:12}}>{product.reviews} reviews</p>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+          <span style={{fontFamily:'Syne',fontWeight:700,fontSize:18,color:'var(--accent)'}}>₹{product.price.toLocaleString()}</span>
+          <span style={{fontSize:12,color: product.stock>10 ? 'var(--success)' : product.stock>0 ? 'var(--warning)' : 'var(--danger)'}}>
+            {product.stock>10 ? 'In Stock' : product.stock>0 ? `Only ${product.stock} left` : 'Out of Stock'}
+          </span>
+        </div>
+      </div>
+      <div style={{padding:'0 16px 16px'}}>
+        <button className="btn btn-primary" style={{width:'100%',justifyContent:'center'}}
+          onClick={e=>{ e.stopPropagation(); addToCart(product); }}>
+          <Icon name="cart" size={15}/>Add to Cart
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// PAGES
+// ═══════════════════════════════════════════════════════════════
+
+// ─── Register ──────────────────────────────────────────────
+const RegisterPage = ({ setPage }) => {
+  const { toast } = useContext(AppContext);
+  const [form, setForm] = useState({ name:'', email:'', password:'', confirm:'' });
+  const [err, setErr] = useState('');
+  const handle = () => {
+    setErr('');
+    if (!form.name || !form.email || !form.password) return setErr('All fields required');
+    if (form.password !== form.confirm) return setErr('Passwords do not match');
+    if (form.password.length < 6) return setErr('Password must be at least 6 characters');
+    const users = db.get('se_users') || [];
+    if (users.find(u => u.email === form.email)) return setErr('Email already registered');
+    const user = { id: 'u'+Date.now(), name:form.name, email:form.email, password:form.password, createdAt: new Date().toISOString() };
+    db.set('se_users', [...users, user]);
+    toast('Registration successful! Please login.', 'success');
+    setPage('login');
+  };
+  return (
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%)',padding:20}}>
+      <div style={{background:'#fff',borderRadius:24,padding:40,width:'100%',maxWidth:440,boxShadow:'0 30px 80px rgba(0,0,0,.3)'}}>
+        <div style={{textAlign:'center',marginBottom:32}}>
+          <div style={{fontSize:40,marginBottom:12}}>🛍️</div>
+          <h1 style={{fontSize:28,fontWeight:800,color:'var(--primary)'}}>ShopEase</h1>
+          <p style={{color:'var(--muted)',marginTop:4}}>Create your account</p>
+        </div>
+        {err && <div style={{background:'#fee2e2',color:'#991b1b',padding:'10px 14px',borderRadius:8,fontSize:13,marginBottom:16}}>{err}</div>}
+        <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          <input className="input" placeholder="Full Name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/>
+          <input className="input" type="email" placeholder="Email Address" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/>
+          <input className="input" type="password" placeholder="Password" value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/>
+          <input className="input" type="password" placeholder="Confirm Password" value={form.confirm} onChange={e=>setForm({...form,confirm:e.target.value})}/>
+          <button className="btn btn-primary btn-lg" style={{justifyContent:'center',marginTop:4}} onClick={handle}>Create Account</button>
+        </div>
+        <p style={{textAlign:'center',marginTop:20,fontSize:14,color:'var(--muted)'}}>
+          Already have an account? <span style={{color:'var(--accent)',cursor:'pointer',fontWeight:500}} onClick={()=>setPage('login')}>Login</span>
+        </p>
+        <p style={{textAlign:'center',marginTop:8,fontSize:13,color:'var(--muted)'}}>
+          Admin? <span style={{color:'var(--accent2)',cursor:'pointer',fontWeight:500}} onClick={()=>setPage('admin-login')}>Admin Login</span>
+        </p>
+      </div>
+    </div>
+  );
+};
+
+// ─── Login ──────────────────────────────────────────────────
+const LoginPage = ({ setPage }) => {
+  const { login, toast } = useContext(AppContext);
+  const [form, setForm] = useState({ email:'', password:'' });
+  const [err, setErr] = useState('');
+  const handle = () => {
+    setErr('');
+    const users = db.get('se_users') || [];
+    const user = users.find(u => u.email===form.email && u.password===form.password);
+    if (!user) return setErr('Invalid email or password');
+    login(user);
+  };
+  return (
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%)',padding:20}}>
+      <div style={{background:'#fff',borderRadius:24,padding:40,width:'100%',maxWidth:420,boxShadow:'0 30px 80px rgba(0,0,0,.3)'}}>
+        <div style={{textAlign:'center',marginBottom:32}}>
+          <div style={{fontSize:40,marginBottom:12}}>🛍️</div>
+          <h1 style={{fontSize:28,fontWeight:800,color:'var(--primary)'}}>Welcome Back</h1>
+          <p style={{color:'var(--muted)',marginTop:4}}>Login to ShopEase</p>
+        </div>
+        {err && <div style={{background:'#fee2e2',color:'#991b1b',padding:'10px 14px',borderRadius:8,fontSize:13,marginBottom:16}}>{err}</div>}
+        <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          <input className="input" type="email" placeholder="Email Address" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/>
+          <input className="input" type="password" placeholder="Password" value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/>
+          <button className="btn btn-primary btn-lg" style={{justifyContent:'center',marginTop:4}} onClick={handle}><Icon name="arrow" size={16}/>Login</button>
+        </div>
+        <p style={{textAlign:'center',marginTop:20,fontSize:14,color:'var(--muted)'}}>
+          No account? <span style={{color:'var(--accent)',cursor:'pointer',fontWeight:500}} onClick={()=>setPage('register')}>Register</span>
+        </p>
+        <p style={{textAlign:'center',marginTop:8,fontSize:13,color:'var(--muted)'}}>
+          Admin? <span style={{color:'var(--accent2)',cursor:'pointer',fontWeight:500}} onClick={()=>setPage('admin-login')}>Admin Login</span>
+        </p>
+        <div style={{marginTop:20,padding:'12px 14px',background:'#f3f4f6',borderRadius:8,fontSize:12,color:'var(--muted)'}}>
+          <strong>Demo User:</strong> Register a new account or use existing credentials
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Admin Login ────────────────────────────────────────────
+const AdminLoginPage = ({ setPage }) => {
+  const { loginAdmin } = useContext(AppContext);
+  const [form, setForm] = useState({ email:'', password:'' });
+  const [err, setErr] = useState('');
+  const handle = () => {
+    setErr('');
+    if (form.email===ADMIN_CREDENTIALS.email && form.password===ADMIN_CREDENTIALS.password) { loginAdmin(); }
+    else setErr('Invalid admin credentials');
+  };
+  return (
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'linear-gradient(135deg,#0f3460 0%,#16213e 50%,#1a1a2e 100%)',padding:20}}>
+      <div style={{background:'#fff',borderRadius:24,padding:40,width:'100%',maxWidth:420,boxShadow:'0 30px 80px rgba(0,0,0,.3)'}}>
+        <div style={{textAlign:'center',marginBottom:32}}>
+          <div style={{fontSize:40,marginBottom:12}}>🔐</div>
+          <h1 style={{fontSize:28,fontWeight:800,color:'var(--primary)'}}>Admin Login</h1>
+          <p style={{color:'var(--muted)',marginTop:4}}>ShopEase Administration</p>
+        </div>
+        {err && <div style={{background:'#fee2e2',color:'#991b1b',padding:'10px 14px',borderRadius:8,fontSize:13,marginBottom:16}}>{err}</div>}
+        <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          <input className="input" type="email" placeholder="Admin Email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/>
+          <input className="input" type="password" placeholder="Admin Password" value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/>
+          <button className="btn btn-dark btn-lg" style={{justifyContent:'center',marginTop:4}} onClick={handle}><Icon name="arrow" size={16}/>Admin Login</button>
+        </div>
+        <p style={{textAlign:'center',marginTop:20,fontSize:14,color:'var(--muted)'}}>
+          <span style={{color:'var(--accent)',cursor:'pointer',fontWeight:500}} onClick={()=>setPage('login')}>← Back to User Login</span>
+        </p>
+        <div style={{marginTop:20,padding:'12px 14px',background:'#f3f4f6',borderRadius:8,fontSize:12,color:'var(--muted)'}}>
+          <strong>Demo:</strong> admin@shopease.com / admin123
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Dashboard (Products) ───────────────────────────────────
+const DashboardPage = () => {
+  const { toast } = useContext(AppContext);
+  const [products, setProducts] = useState([]);
+  const [search, setSearch] = useState('');
+  const [cat, setCat] = useState('All');
+  useEffect(() => { setProducts(db.get('se_products') || []); }, []);
+  const cats = ['All', ...new Set(products.map(p=>p.category))];
+  const filtered = products.filter(p =>
+    (cat==='All' || p.category===cat) &&
+    (p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase()))
+  );
+  return (
+    <div style={{padding:'32px 40px',maxWidth:1200,margin:'0 auto'}}>
+      <div style={{marginBottom:32}}>
+        <h1 style={{fontSize:32,fontWeight:800}}>Discover Products</h1>
+        <p style={{color:'var(--muted)',marginTop:4}}>Find the best products at great prices</p>
+      </div>
+      <div style={{display:'flex',gap:12,marginBottom:24,flexWrap:'wrap'}}>
+        <div style={{flex:1,minWidth:240,position:'relative'}}>
+          <span style={{position:'absolute',left:12,top:'50%',transform:'translateY(-50%)',color:'var(--muted)'}}><Icon name="search" size={16}/></span>
+          <input className="input" style={{paddingLeft:38}} placeholder="Search products..." value={search} onChange={e=>setSearch(e.target.value)}/>
+        </div>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+          {cats.map(c => (
+            <button key={c} onClick={()=>setCat(c)} className="btn"
+              style={{background: c===cat ? 'var(--accent)' : 'var(--card)', color: c===cat ? '#fff' : 'var(--text)', border:'1px solid var(--border)', borderColor: c===cat ? 'var(--accent)' : 'var(--border)'}}>
+              {c}
+            </button>
+          ))}
+        </div>
+      </div>
+      {filtered.length===0 ? (
+        <div style={{textAlign:'center',padding:80,color:'var(--muted)'}}>
+          <div style={{fontSize:48,marginBottom:16}}>🔍</div>
+          <p>No products found for "{search}"</p>
+        </div>
+      ) : (
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(250px,1fr))',gap:20}}>
+          {filtered.map(p => <ProductCard key={p.id} product={p}/>)}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ─── Product Detail ─────────────────────────────────────────
+const ProductPage = () => {
+  const { currentProduct, addToCart, setPage } = useContext(AppContext);
+  const [qty, setQty] = useState(1);
+  if (!currentProduct) return null;
+  const p = currentProduct;
+  return (
+    <div style={{padding:'32px 40px',maxWidth:900,margin:'0 auto'}}>
+      <button className="btn btn-secondary btn-sm" onClick={()=>setPage('dashboard')} style={{marginBottom:24}}>
+        <Icon name="back" size={15}/>Back to Shop
+      </button>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:40,background:'var(--card)',borderRadius:20,border:'1px solid var(--border)',padding:40}}>
+        <div style={{background:'linear-gradient(135deg,#f3f4f6,#e9ecef)',borderRadius:16,display:'flex',alignItems:'center',justifyContent:'center',fontSize:120,minHeight:300}}>
+          {p.image}
+        </div>
+        <div>
+          <span className="badge badge-info" style={{marginBottom:12}}>{p.category}</span>
+          <h1 style={{fontSize:24,fontWeight:800,lineHeight:1.3,marginBottom:12}}>{p.name}</h1>
+          <Stars rating={p.rating}/>
+          <p style={{color:'var(--muted)',fontSize:13,marginTop:4,marginBottom:20}}>{p.reviews} customer reviews</p>
+          <p style={{fontSize:36,fontWeight:800,color:'var(--accent)',fontFamily:'Syne',marginBottom:20}}>₹{p.price.toLocaleString()}</p>
+          <p style={{color:'var(--muted)',lineHeight:1.7,marginBottom:24}}>{p.desc}</p>
+          <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:24}}>
+            <span style={{fontSize:14,color:'var(--muted)'}}>Availability:</span>
+            <span style={{fontSize:14,fontWeight:500,color: p.stock>10 ? 'var(--success)' : p.stock>0 ? 'var(--warning)' : 'var(--danger)'}}>
+              {p.stock>0 ? `${p.stock} in stock` : 'Out of Stock'}
+            </span>
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:20}}>
+            <span style={{fontSize:14,color:'var(--muted)'}}>Qty:</span>
+            <div style={{display:'flex',alignItems:'center',gap:0,border:'1px solid var(--border)',borderRadius:8,overflow:'hidden'}}>
+              <button style={{width:36,height:36,border:'none',background:'#f9fafb',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}} onClick={()=>setQty(Math.max(1,qty-1))}><Icon name="minus" size={14}/></button>
+              <span style={{padding:'0 16px',fontSize:15,fontWeight:500}}>{qty}</span>
+              <button style={{width:36,height:36,border:'none',background:'#f9fafb',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}} onClick={()=>setQty(Math.min(p.stock,qty+1))}><Icon name="plus" size={14}/></button>
+            </div>
+          </div>
+          <div style={{display:'flex',gap:12}}>
+            <button className="btn btn-primary" style={{flex:1,justifyContent:'center'}} onClick={()=>{for(let i=0;i<qty;i++) addToCart(p); setPage('cart');}}>
+              <Icon name="cart" size={15}/>Add to Cart
+            </button>
+            <button className="btn btn-dark" style={{flex:1,justifyContent:'center'}} onClick={()=>{for(let i=0;i<qty;i++) addToCart(p); setPage('order');}}>
+              Buy Now
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Cart ───────────────────────────────────────────────────
+const CartPage = () => {
+  const { cart, removeFromCart, updateCartQty, setPage } = useContext(AppContext);
+  const total = cart.reduce((s,i) => s + i.price*i.qty, 0);
+  if (cart.length === 0) return (
+    <div style={{padding:'32px 40px',maxWidth:900,margin:'0 auto',textAlign:'center',paddingTop:80}}>
+      <div style={{fontSize:64,marginBottom:20}}>🛒</div>
+      <h2 style={{fontSize:24,fontWeight:700,marginBottom:8}}>Your cart is empty</h2>
+      <p style={{color:'var(--muted)',marginBottom:24}}>Add products to get started</p>
+      <button className="btn btn-primary" onClick={()=>setPage('dashboard')}>Browse Products</button>
+    </div>
+  );
+  return (
+    <div style={{padding:'32px 40px',maxWidth:900,margin:'0 auto'}}>
+      <h1 style={{fontSize:28,fontWeight:800,marginBottom:24}}>Shopping Cart <span style={{color:'var(--muted)',fontWeight:400,fontSize:18}}>({cart.length} items)</span></h1>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 320px',gap:24}}>
+        <div style={{display:'flex',flexDirection:'column',gap:12}}>
+          {cart.map(item => (
+            <div key={item.id} style={{background:'var(--card)',borderRadius:12,border:'1px solid var(--border)',padding:16,display:'flex',gap:16,alignItems:'center'}}>
+              <div style={{background:'#f3f4f6',borderRadius:8,width:64,height:64,display:'flex',alignItems:'center',justifyContent:'center',fontSize:32,flexShrink:0}}>{item.image}</div>
+              <div style={{flex:1}}>
+                <h3 style={{fontSize:15,fontWeight:600,marginBottom:4}}>{item.name}</h3>
+                <p style={{color:'var(--accent)',fontWeight:700}}>₹{item.price.toLocaleString()}</p>
+              </div>
+              <div style={{display:'flex',alignItems:'center',gap:0,border:'1px solid var(--border)',borderRadius:8,overflow:'hidden'}}>
+                <button style={{width:32,height:32,border:'none',background:'#f9fafb',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}} onClick={()=>updateCartQty(item.id,item.qty-1)}><Icon name="minus" size={13}/></button>
+                <span style={{padding:'0 12px',fontSize:14,fontWeight:500}}>{item.qty}</span>
+                <button style={{width:32,height:32,border:'none',background:'#f9fafb',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}} onClick={()=>updateCartQty(item.id,item.qty+1)}><Icon name="plus" size={13}/></button>
+              </div>
+              <span style={{fontWeight:700,minWidth:80,textAlign:'right'}}>₹{(item.price*item.qty).toLocaleString()}</span>
+              <button style={{background:'none',border:'none',cursor:'pointer',color:'var(--danger)',padding:4}} onClick={()=>removeFromCart(item.id)}><Icon name="trash" size={16}/></button>
+            </div>
+          ))}
+        </div>
+        <div style={{background:'var(--card)',borderRadius:16,border:'1px solid var(--border)',padding:24,alignSelf:'start'}}>
+          <h3 style={{fontSize:18,fontWeight:700,marginBottom:20}}>Order Summary</h3>
+          {cart.map(item => (
+            <div key={item.id} style={{display:'flex',justifyContent:'space-between',marginBottom:8,fontSize:14}}>
+              <span style={{color:'var(--muted)'}}>{item.name.substring(0,24)}… × {item.qty}</span>
+              <span>₹{(item.price*item.qty).toLocaleString()}</span>
+            </div>
+          ))}
+          <div style={{borderTop:'1px solid var(--border)',paddingTop:12,marginTop:12}}>
+            <div style={{display:'flex',justifyContent:'space-between',marginBottom:8,fontSize:14}}>
+              <span style={{color:'var(--muted)'}}>Subtotal</span><span>₹{total.toLocaleString()}</span>
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',marginBottom:8,fontSize:14}}>
+              <span style={{color:'var(--muted)'}}>Delivery</span><span style={{color:'var(--success)'}}>Free</span>
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',fontWeight:700,fontSize:18,marginTop:12,paddingTop:12,borderTop:'1px solid var(--border)'}}>
+              <span>Total</span><span style={{color:'var(--accent)'}}>₹{total.toLocaleString()}</span>
+            </div>
+          </div>
+          <button className="btn btn-primary btn-lg" style={{width:'100%',justifyContent:'center',marginTop:20}} onClick={()=>setPage('order')}>
+            Proceed to Checkout
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Order Page ─────────────────────────────────────────────
+const OrderPage = () => {
+  const { user, cart, setPage, placeOrder } = useContext(AppContext);
+  const [form, setForm] = useState({ name: user?.name||'', email: user?.email||'', phone:'', address:'', city:'', state:'Andhra Pradesh', pincode:'' });
+  const [err, setErr] = useState('');
+  const total = cart.reduce((s,i) => s + i.price*i.qty, 0);
+  const handle = () => {
+    setErr('');
+    if (!form.name||!form.email||!form.phone||!form.address||!form.city||!form.pincode) return setErr('Please fill all required fields');
+    if (!/^\d{10}$/.test(form.phone)) return setErr('Enter a valid 10-digit phone number');
+    if (!/^\d{6}$/.test(form.pincode)) return setErr('Enter a valid 6-digit pincode');
+    placeOrder(form);
+  };
+  return (
+    <div style={{padding:'32px 40px',maxWidth:900,margin:'0 auto'}}>
+      <button className="btn btn-secondary btn-sm" onClick={()=>setPage('cart')} style={{marginBottom:24}}>
+        <Icon name="back" size={15}/>Back to Cart
+      </button>
+      <h1 style={{fontSize:28,fontWeight:800,marginBottom:24}}>Checkout</h1>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 320px',gap:24}}>
+        <div>
+          <div style={{background:'var(--card)',borderRadius:16,border:'1px solid var(--border)',padding:24,marginBottom:16}}>
+            <h3 style={{fontSize:16,fontWeight:700,marginBottom:16}}>Delivery Details</h3>
+            {err && <div style={{background:'#fee2e2',color:'#991b1b',padding:'10px 14px',borderRadius:8,fontSize:13,marginBottom:16}}>{err}</div>}
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+              <input className="input" placeholder="Full Name *" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/>
+              <input className="input" type="email" placeholder="Email *" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/>
+              <input className="input" placeholder="Phone Number *" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/>
+              <input className="input" placeholder="Pincode *" value={form.pincode} onChange={e=>setForm({...form,pincode:e.target.value})}/>
+            </div>
+            <input className="input" style={{marginTop:12}} placeholder="Street Address *" value={form.address} onChange={e=>setForm({...form,address:e.target.value})}/>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginTop:12}}>
+              <input className="input" placeholder="City *" value={form.city} onChange={e=>setForm({...form,city:e.target.value})}/>
+              <select className="input" value={form.state} onChange={e=>setForm({...form,state:e.target.value})}>
+                {['Andhra Pradesh','Telangana','Karnataka','Tamil Nadu','Maharashtra','Delhi','Gujarat','Rajasthan','West Bengal','Kerala'].map(s=><option key={s}>{s}</option>)}
+              </select>
+            </div>
+          </div>
+          <div style={{background:'var(--card)',borderRadius:16,border:'1px solid var(--border)',padding:24}}>
+            <h3 style={{fontSize:16,fontWeight:700,marginBottom:16}}>Payment Method</h3>
+            <div style={{background:'#f0fdf4',border:'2px solid var(--success)',borderRadius:12,padding:16,display:'flex',alignItems:'center',gap:12}}>
+              <Icon name="cash" size={24}/>
+              <div>
+                <p style={{fontWeight:600}}>Cash on Delivery</p>
+                <p style={{fontSize:13,color:'var(--muted)'}}>Pay when your order arrives</p>
+              </div>
+              <div style={{marginLeft:'auto',width:20,height:20,borderRadius:'50%',background:'var(--success)',display:'flex',alignItems:'center',justifyContent:'center'}}>
+                <Icon name="check" size={12}/>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div style={{background:'var(--card)',borderRadius:16,border:'1px solid var(--border)',padding:24,marginBottom:16}}>
+            <h3 style={{fontSize:16,fontWeight:700,marginBottom:16}}>Order Items ({cart.length})</h3>
+            {cart.map(item => (
+              <div key={item.id} style={{display:'flex',gap:10,marginBottom:12,paddingBottom:12,borderBottom:'1px solid var(--border)'}}>
+                <span style={{fontSize:28}}>{item.image}</span>
+                <div style={{flex:1}}>
+                  <p style={{fontSize:13,fontWeight:500,lineHeight:1.3}}>{item.name}</p>
+                  <p style={{fontSize:12,color:'var(--muted)'}}>Qty: {item.qty}</p>
+                </div>
+                <span style={{fontWeight:700,fontSize:14}}>₹{(item.price*item.qty).toLocaleString()}</span>
+              </div>
+            ))}
+            <div style={{display:'flex',justifyContent:'space-between',fontWeight:700,fontSize:17,paddingTop:8}}>
+              <span>Total</span><span style={{color:'var(--accent)'}}>₹{total.toLocaleString()}</span>
+            </div>
+          </div>
+          <button className="btn btn-success btn-lg" style={{width:'100%',justifyContent:'center'}} onClick={handle}>
+            <Icon name="check" size={16}/>Place Order
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Payment / Notification ─────────────────────────────────
+const PaymentPage = ({ orderId }) => {
+  const { setPage, clearCart } = useContext(AppContext);
+  return (
+    <div style={{padding:'32px 40px',maxWidth:640,margin:'0 auto',textAlign:'center',paddingTop:60}}>
+      <div style={{background:'var(--card)',borderRadius:24,border:'1px solid var(--border)',padding:48}}>
+        <div style={{width:80,height:80,borderRadius:'50%',background:'#d1fae5',display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 24px',fontSize:40}}>✅</div>
+        <h1 style={{fontSize:28,fontWeight:800,color:'var(--primary)',marginBottom:8}}>Order Placed!</h1>
+        <p style={{fontSize:16,color:'var(--muted)',marginBottom:8}}>Thank you for shopping with ShopEase</p>
+        <div style={{background:'#f3f4f6',borderRadius:12,padding:'12px 20px',display:'inline-block',marginBottom:24}}>
+          <p style={{fontSize:13,color:'var(--muted)'}}>Order ID</p>
+          <p style={{fontFamily:'monospace',fontWeight:700,color:'var(--primary)',fontSize:16}}>{orderId}</p>
+        </div>
+        <div style={{background:'#fefce8',border:'1px solid #fde68a',borderRadius:12,padding:16,marginBottom:24,textAlign:'left'}}>
+          <div style={{display:'flex',gap:10,alignItems:'flex-start'}}>
+            <span style={{fontSize:20}}>🔔</span>
+            <div>
+              <p style={{fontWeight:600,marginBottom:4}}>Order Notification</p>
+              <p style={{fontSize:14,color:'var(--muted)'}}>Your order has been successfully placed and will be delivered via <strong>Cash on Delivery</strong>. You'll receive updates on your registered email.</p>
+            </div>
+          </div>
+        </div>
+        <div style={{background:'#eff6ff',borderRadius:12,padding:16,marginBottom:28,textAlign:'left'}}>
+          <p style={{fontSize:14,fontWeight:600,marginBottom:8}}>Delivery Info</p>
+          <p style={{fontSize:13,color:'var(--muted)'}}>📦 Estimated delivery: 3–5 business days</p>
+          <p style={{fontSize:13,color:'var(--muted)'}}>💳 Payment: Cash on Delivery</p>
+          <p style={{fontSize:13,color:'var(--muted)'}}>🚚 Free shipping on your order</p>
+        </div>
+        <div style={{display:'flex',gap:12,justifyContent:'center'}}>
+          <button className="btn btn-secondary" onClick={()=>setPage('orders')}><Icon name="orders" size={15}/>View Orders</button>
+          <button className="btn btn-primary" onClick={()=>setPage('dashboard')}><Icon name="home" size={15}/>Continue Shopping</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── My Orders ──────────────────────────────────────────────
+const OrdersPage = () => {
+  const { user, setPage } = useContext(AppContext);
+  const [orders, setOrders] = useState([]);
+  useEffect(() => {
+    const all = db.get('se_orders') || [];
+    setOrders(all.filter(o => o.userId === user.id).reverse());
+  }, []);
+  const statusColor = { 'Pending':'badge-warning', 'Processing':'badge-info', 'Delivered':'badge-success', 'Cancelled':'badge-danger' };
+  if (orders.length===0) return (
+    <div style={{padding:'32px 40px',maxWidth:900,margin:'0 auto',textAlign:'center',paddingTop:80}}>
+      <div style={{fontSize:64,marginBottom:20}}>📦</div>
+      <h2 style={{fontSize:24,fontWeight:700,marginBottom:8}}>No orders yet</h2>
+      <p style={{color:'var(--muted)',marginBottom:24}}>Start shopping to see your orders here</p>
+      <button className="btn btn-primary" onClick={()=>setPage('dashboard')}>Browse Products</button>
+    </div>
+  );
+  return (
+    <div style={{padding:'32px 40px',maxWidth:900,margin:'0 auto'}}>
+      <h1 style={{fontSize:28,fontWeight:800,marginBottom:24}}>My Orders</h1>
+      <div style={{display:'flex',flexDirection:'column',gap:16}}>
+        {orders.map(order => (
+          <div key={order.id} style={{background:'var(--card)',borderRadius:16,border:'1px solid var(--border)',padding:24}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:16}}>
+              <div>
+                <p style={{fontSize:13,color:'var(--muted)'}}>Order ID</p>
+                <p style={{fontFamily:'monospace',fontWeight:700}}>{order.id}</p>
+              </div>
+              <div style={{textAlign:'right'}}>
+                <span className={`badge ${statusColor[order.status]||'badge-gray'}`}>{order.status}</span>
+                <p style={{fontSize:12,color:'var(--muted)',marginTop:4}}>{new Date(order.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</p>
+              </div>
+            </div>
+            <div style={{borderTop:'1px solid var(--border)',paddingTop:16,marginTop:0}}>
+              {order.items.map(item => (
+                <div key={item.id} style={{display:'flex',gap:12,marginBottom:10,alignItems:'center'}}>
+                  <span style={{fontSize:24}}>{item.image}</span>
+                  <div style={{flex:1}}>
+                    <p style={{fontSize:14,fontWeight:500}}>{item.name}</p>
+                    <p style={{fontSize:12,color:'var(--muted)'}}>Qty: {item.qty}</p>
+                  </div>
+                  <span style={{fontWeight:600}}>₹{(item.price*item.qty).toLocaleString()}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{borderTop:'1px solid var(--border)',paddingTop:12,marginTop:8,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+              <div>
+                <p style={{fontSize:12,color:'var(--muted)'}}>Delivery to: {order.address.city}, {order.address.state} — {order.address.pincode}</p>
+                <p style={{fontSize:12,color:'var(--muted)'}}>Payment: Cash on Delivery</p>
+              </div>
+              <span style={{fontFamily:'Syne',fontWeight:700,fontSize:20,color:'var(--accent)'}}>₹{order.total.toLocaleString()}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ADMIN PAGES
+// ═══════════════════════════════════════════════════════════════
+
+const AdminDashboard = () => {
+  const products = db.get('se_products') || [];
+  const users = db.get('se_users') || [];
+  const orders = db.get('se_orders') || [];
+  const revenue = orders.reduce((s,o) => s+o.total, 0);
+  const stats = [
+    { label:'Total Products', value: products.length, icon:'package', color:'#3b82f6' },
+    { label:'Total Customers', value: users.length, icon:'users', color:'#10b981' },
+    { label:'Total Orders', value: orders.length, icon:'orders', color:'#f59e0b' },
+    { label:'Total Revenue', value: '₹'+revenue.toLocaleString(), icon:'cash', color:'#e94560' },
+  ];
+  const recentOrders = [...orders].reverse().slice(0,5);
+  const statusColor = { 'Pending':'badge-warning', 'Processing':'badge-info', 'Delivered':'badge-success' };
+  return (
+    <div style={{flex:1,padding:32}}>
+      <h1 style={{fontSize:28,fontWeight:800,marginBottom:24}}>Admin Dashboard</h1>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:16,marginBottom:32}}>
+        {stats.map(s => (
+          <div key={s.label} style={{background:'var(--card)',borderRadius:16,border:'1px solid var(--border)',padding:20}}>
+            <div style={{width:40,height:40,borderRadius:10,background:s.color+'20',display:'flex',alignItems:'center',justifyContent:'center',marginBottom:12,color:s.color}}>
+              <Icon name={s.icon} size={20}/>
+            </div>
+            <p style={{fontSize:13,color:'var(--muted)',marginBottom:4}}>{s.label}</p>
+            <p style={{fontSize:24,fontWeight:800,fontFamily:'Syne'}}>{s.value}</p>
+          </div>
+        ))}
+      </div>
+      <div style={{background:'var(--card)',borderRadius:16,border:'1px solid var(--border)',padding:24}}>
+        <h3 style={{fontSize:16,fontWeight:700,marginBottom:16}}>Recent Orders</h3>
+        {recentOrders.length===0 ? <p style={{color:'var(--muted)'}}>No orders yet.</p> : (
+          <table style={{width:'100%',borderCollapse:'collapse',fontSize:14}}>
+            <thead>
+              <tr style={{borderBottom:'1px solid var(--border)'}}>
+                {['Order ID','Customer','Items','Total','Status','Date'].map(h=><th key={h} style={{textAlign:'left',padding:'8px 12px',color:'var(--muted)',fontWeight:500}}>{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {recentOrders.map(o => (
+                <tr key={o.id} style={{borderBottom:'1px solid var(--border)'}}>
+                  <td style={{padding:'10px 12px',fontFamily:'monospace',fontSize:12}}>{o.id.slice(-8)}</td>
+                  <td style={{padding:'10px 12px'}}>{o.address.name}</td>
+                  <td style={{padding:'10px 12px'}}>{o.items.length}</td>
+                  <td style={{padding:'10px 12px',fontWeight:600}}>₹{o.total.toLocaleString()}</td>
+                  <td style={{padding:'10px 12px'}}><span className={`badge ${statusColor[o.status]||'badge-gray'}`}>{o.status}</span></td>
+                  <td style={{padding:'10px 12px',color:'var(--muted)'}}>{new Date(o.createdAt).toLocaleDateString('en-IN')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const AdminProducts = ({ setPage }) => {
+  const [products, setProducts] = useState(db.get('se_products') || []);
+  const { toast } = useContext(AppContext);
+  const del = (id) => {
+    const updated = products.filter(p=>p.id!==id);
+    db.set('se_products', updated);
+    setProducts(updated);
+    toast('Product deleted', 'success');
+  };
+  return (
+    <div style={{flex:1,padding:32}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:24}}>
+        <h1 style={{fontSize:28,fontWeight:800}}>Products</h1>
+        <button className="btn btn-primary" onClick={()=>setPage('admin-add-product')}><Icon name="plus" size={15}/>Add Product</button>
+      </div>
+      <div style={{background:'var(--card)',borderRadius:16,border:'1px solid var(--border)',overflow:'hidden'}}>
+        <table style={{width:'100%',borderCollapse:'collapse',fontSize:14}}>
+          <thead style={{background:'#f9fafb'}}>
+            <tr>
+              {['Product','Category','Price','Stock','Rating','Actions'].map(h=><th key={h} style={{textAlign:'left',padding:'14px 16px',color:'var(--muted)',fontWeight:500,borderBottom:'1px solid var(--border)'}}>{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {products.map(p => (
+              <tr key={p.id} style={{borderBottom:'1px solid var(--border)'}}>
+                <td style={{padding:'12px 16px'}}>
+                  <div style={{display:'flex',alignItems:'center',gap:10}}>
+                    <span style={{fontSize:24}}>{p.image}</span>
+                    <span style={{fontWeight:500}}>{p.name}</span>
+                  </div>
+                </td>
+                <td style={{padding:'12px 16px'}}><span className="badge badge-gray">{p.category}</span></td>
+                <td style={{padding:'12px 16px',fontWeight:700}}>₹{p.price.toLocaleString()}</td>
+                <td style={{padding:'12px 16px'}}>
+                  <span style={{color: p.stock>10 ? 'var(--success)' : p.stock>0 ? 'var(--warning)' : 'var(--danger)',fontWeight:500}}>{p.stock}</span>
+                </td>
+                <td style={{padding:'12px 16px'}}>⭐ {p.rating}</td>
+                <td style={{padding:'12px 16px'}}>
+                  <button className="btn btn-danger btn-sm" onClick={()=>del(p.id)}><Icon name="trash" size={13}/>Delete</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+const AdminAddProduct = ({ setPage }) => {
+  const { toast } = useContext(AppContext);
+  const [form, setForm] = useState({ name:'', price:'', category:'Electronics', stock:'', desc:'', image:'📦', rating:'4.5', reviews:'0' });
+  const [err, setErr] = useState('');
+  const emojis = ['📦','🎧','👟','📱','👖','🌀','📚','⌚','🍲','💻','🎮','📷','🏋️','🌿','🍕'];
+  const categories = ['Electronics','Footwear','Clothing','Home','Books','Sports','Beauty','Food'];
+  const handle = () => {
+    setErr('');
+    if (!form.name||!form.price||!form.stock||!form.desc) return setErr('All fields required');
+    if (isNaN(form.price)||isNaN(form.stock)) return setErr('Price and stock must be numbers');
+    const products = db.get('se_products') || [];
+    const newProd = { id:'p'+Date.now(), name:form.name, price:+form.price, category:form.category, stock:+form.stock, desc:form.desc, image:form.image, rating:+form.rating, reviews:+form.reviews };
+    db.set('se_products', [...products, newProd]);
+    toast('Product added successfully!', 'success');
+    setPage('admin-products');
+  };
+  return (
+    <div style={{flex:1,padding:32,maxWidth:700}}>
+      <button className="btn btn-secondary btn-sm" onClick={()=>setPage('admin-products')} style={{marginBottom:24}}><Icon name="back" size={15}/>Back</button>
+      <h1 style={{fontSize:28,fontWeight:800,marginBottom:24}}>Add New Product</h1>
+      <div style={{background:'var(--card)',borderRadius:16,border:'1px solid var(--border)',padding:28}}>
+        {err && <div style={{background:'#fee2e2',color:'#991b1b',padding:'10px 14px',borderRadius:8,fontSize:13,marginBottom:16}}>{err}</div>}
+        <div style={{marginBottom:16}}>
+          <label style={{fontSize:13,fontWeight:500,marginBottom:6,display:'block'}}>Product Emoji Icon</label>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+            {emojis.map(e => <span key={e} onClick={()=>setForm({...form,image:e})} style={{fontSize:24,cursor:'pointer',padding:6,borderRadius:8,background: form.image===e ? '#fee2e2' : '#f3f4f6',border: form.image===e ? '2px solid var(--accent)' : '2px solid transparent'}}>{e}</span>)}
+          </div>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14,marginBottom:14}}>
+          <div style={{gridColumn:'span 2'}}>
+            <label style={{fontSize:13,fontWeight:500,marginBottom:6,display:'block'}}>Product Name *</label>
+            <input className="input" placeholder="Enter product name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/>
+          </div>
+          <div>
+            <label style={{fontSize:13,fontWeight:500,marginBottom:6,display:'block'}}>Price (₹) *</label>
+            <input className="input" type="number" placeholder="0" value={form.price} onChange={e=>setForm({...form,price:e.target.value})}/>
+          </div>
+          <div>
+            <label style={{fontSize:13,fontWeight:500,marginBottom:6,display:'block'}}>Stock Quantity *</label>
+            <input className="input" type="number" placeholder="0" value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})}/>
+          </div>
+          <div>
+            <label style={{fontSize:13,fontWeight:500,marginBottom:6,display:'block'}}>Category</label>
+            <select className="input" value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>
+              {categories.map(c=><option key={c}>{c}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={{fontSize:13,fontWeight:500,marginBottom:6,display:'block'}}>Rating (0–5)</label>
+            <input className="input" type="number" min="0" max="5" step="0.1" placeholder="4.5" value={form.rating} onChange={e=>setForm({...form,rating:e.target.value})}/>
+          </div>
+          <div style={{gridColumn:'span 2'}}>
+            <label style={{fontSize:13,fontWeight:500,marginBottom:6,display:'block'}}>Description *</label>
+            <textarea className="input" rows={3} placeholder="Product description..." value={form.desc} onChange={e=>setForm({...form,desc:e.target.value})} style={{resize:'vertical'}}/>
+          </div>
+        </div>
+        <button className="btn btn-primary btn-lg" style={{justifyContent:'center'}} onClick={handle}><Icon name="plus" size={16}/>Add Product</button>
+      </div>
+    </div>
+  );
+};
+
+const AdminOrders = () => {
+  const { toast } = useContext(AppContext);
+  const [orders, setOrders] = useState([...db.get('se_orders')||[]].reverse());
+  const statusColor = { 'Pending':'badge-warning','Processing':'badge-info','Delivered':'badge-success','Cancelled':'badge-danger' };
+  const updateStatus = (id, status) => {
+    const all = db.get('se_orders') || [];
+    const updated = all.map(o => o.id===id ? {...o,status} : o);
+    db.set('se_orders', updated);
+    setOrders([...updated].reverse());
+    toast('Order status updated', 'success');
+  };
+  return (
+    <div style={{flex:1,padding:32}}>
+      <h1 style={{fontSize:28,fontWeight:800,marginBottom:24}}>All Orders</h1>
+      {orders.length===0 ? <p style={{color:'var(--muted)'}}>No orders yet.</p> : (
+        <div style={{display:'flex',flexDirection:'column',gap:12}}>
+          {orders.map(o => (
+            <div key={o.id} style={{background:'var(--card)',borderRadius:12,border:'1px solid var(--border)',padding:20}}>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
+                <div style={{display:'flex',gap:16,alignItems:'center'}}>
+                  <div>
+                    <p style={{fontSize:12,color:'var(--muted)'}}>Order ID</p>
+                    <p style={{fontFamily:'monospace',fontWeight:700,fontSize:13}}>{o.id}</p>
+                  </div>
+                  <div>
+                    <p style={{fontSize:12,color:'var(--muted)'}}>Customer</p>
+                    <p style={{fontWeight:500,fontSize:14}}>{o.address.name}</p>
+                  </div>
+                  <div>
+                    <p style={{fontSize:12,color:'var(--muted)'}}>Phone</p>
+                    <p style={{fontSize:14}}>{o.address.phone}</p>
+                  </div>
+                  <div>
+                    <p style={{fontSize:12,color:'var(--muted)'}}>Total</p>
+                    <p style={{fontWeight:700,color:'var(--accent)'}}>₹{o.total.toLocaleString()}</p>
+                  </div>
+                </div>
+                <div style={{display:'flex',gap:8,alignItems:'center'}}>
+                  <span className={`badge ${statusColor[o.status]||'badge-gray'}`}>{o.status}</span>
+                  <select className="input" style={{width:'auto',fontSize:13,padding:'6px 10px'}} value={o.status}
+                    onChange={e=>updateStatus(o.id,e.target.value)}>
+                    {['Pending','Processing','Delivered','Cancelled'].map(s=><option key={s}>{s}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div style={{borderTop:'1px solid var(--border)',paddingTop:12,display:'flex',gap:16,flexWrap:'wrap'}}>
+                {o.items.map(item=>(
+                  <div key={item.id} style={{display:'flex',gap:6,alignItems:'center',fontSize:13}}>
+                    <span>{item.image}</span>
+                    <span style={{color:'var(--muted)'}}>{item.name} × {item.qty}</span>
+                  </div>
+                ))}
+              </div>
+              <p style={{fontSize:12,color:'var(--muted)',marginTop:8}}>📍 {o.address.address}, {o.address.city}, {o.address.state} — {o.address.pincode}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const AdminCustomers = () => {
+  const users = db.get('se_users') || [];
+  const orders = db.get('se_orders') || [];
+  return (
+    <div style={{flex:1,padding:32}}>
+      <h1 style={{fontSize:28,fontWeight:800,marginBottom:24}}>Customers ({users.length})</h1>
+      {users.length===0 ? <p style={{color:'var(--muted)'}}>No registered customers yet.</p> : (
+        <div style={{background:'var(--card)',borderRadius:16,border:'1px solid var(--border)',overflow:'hidden'}}>
+          <table style={{width:'100%',borderCollapse:'collapse',fontSize:14}}>
+            <thead style={{background:'#f9fafb'}}>
+              <tr>
+                {['Name','Email','Orders','Total Spent','Joined'].map(h=><th key={h} style={{textAlign:'left',padding:'14px 16px',color:'var(--muted)',fontWeight:500,borderBottom:'1px solid var(--border)'}}>{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {users.map(u => {
+                const uOrders = orders.filter(o=>o.userId===u.id);
+                const spent = uOrders.reduce((s,o)=>s+o.total,0);
+                return (
+                  <tr key={u.id} style={{borderBottom:'1px solid var(--border)'}}>
+                    <td style={{padding:'12px 16px'}}>
+                      <div style={{display:'flex',alignItems:'center',gap:10}}>
+                        <div style={{width:32,height:32,borderRadius:'50%',background:'#dbeafe',display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,fontWeight:600,color:'#1e40af'}}>
+                          {u.name[0].toUpperCase()}
+                        </div>
+                        <span style={{fontWeight:500}}>{u.name}</span>
+                      </div>
+                    </td>
+                    <td style={{padding:'12px 16px',color:'var(--muted)'}}>{u.email}</td>
+                    <td style={{padding:'12px 16px'}}>{uOrders.length}</td>
+                    <td style={{padding:'12px 16px',fontWeight:600}}>₹{spent.toLocaleString()}</td>
+                    <td style={{padding:'12px 16px',color:'var(--muted)'}}>{new Date(u.createdAt).toLocaleDateString('en-IN')}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ─── Utility ────────────────────────────────────────────────
+function var_(v) { return `var(${v})`; }
+
+// ═══════════════════════════════════════════════════════════════
+// APP ROOT
+// ═══════════════════════════════════════════════════════════════
+const App = () => {
+  db.init();
+  const [page, setPage] = useState('login');
+  const [user, setUser] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [cart, setCart] = useState([]);
+  const [currentProduct, setCurrentProduct] = useState(null);
+  const [toastData, setToastData] = useState(null);
+  const [lastOrderId, setLastOrderId] = useState(null);
+
+  const toast = (msg, type='info') => setToastData({ msg, type, key: Date.now() });
+
+  const login = (u) => { setUser(u); setPage('dashboard'); toast(`Welcome back, ${u.name.split(' ')[0]}!`, 'success'); };
+  const loginAdmin = () => { setIsAdmin(true); setPage('admin-dashboard'); toast('Admin logged in', 'success'); };
+  const logout = () => { setUser(null); setIsAdmin(false); setCart([]); setPage('login'); toast('Logged out successfully', 'info'); };
+
+  const addToCart = (product) => {
+    setCart(prev => {
+      const ex = prev.find(i=>i.id===product.id);
+      if (ex) { toast(`${product.name.substring(0,20)}… qty updated`, 'success'); return prev.map(i=>i.id===product.id?{...i,qty:i.qty+1}:i); }
+      toast(`Added to cart!`, 'success');
+      return [...prev, {...product, qty:1}];
+    });
+  };
+  const removeFromCart = (id) => { setCart(prev=>prev.filter(i=>i.id!==id)); toast('Removed from cart','info'); };
+  const updateCartQty = (id, qty) => {
+    if (qty < 1) return removeFromCart(id);
+    setCart(prev=>prev.map(i=>i.id===id?{...i,qty}:i));
+  };
+  const clearCart = () => setCart([]);
+
+  const placeOrder = (address) => {
+    const orderId = 'ORD-' + Date.now();
+    const total = cart.reduce((s,i)=>s+i.price*i.qty,0);
+    const order = { id:orderId, userId:user.id, items:[...cart], address, total, status:'Pending', createdAt:new Date().toISOString(), payment:'COD' };
+    const orders = db.get('se_orders') || [];
+    db.set('se_orders', [...orders, order]);
+    setLastOrderId(orderId);
+    clearCart();
+    setPage('payment');
+  };
+
+  const ctx = { user, isAdmin, cart, page, setPage, currentProduct, setCurrentProduct, login, loginAdmin, logout, addToCart, removeFromCart, updateCartQty, clearCart, placeOrder, toast };
+
+  const renderUserPage = () => {
+    if (page==='dashboard') return <><Navbar/><DashboardPage/></>;
+    if (page==='product') return <><Navbar/><ProductPage/></>;
+    if (page==='cart') return <><Navbar/><CartPage/></>;
+    if (page==='order') return <><Navbar/><OrderPage/></>;
+    if (page==='payment') return <><Navbar/><PaymentPage orderId={lastOrderId}/></>;
+    if (page==='orders') return <><Navbar/><OrdersPage/></>;
+    return null;
+  };
+
+  const renderAdminPage = () => {
+    const adminPages = { 'admin-dashboard': AdminDashboard, 'admin-products': AdminProducts, 'admin-add-product': AdminAddProduct, 'admin-orders': AdminOrders, 'admin-customers': AdminCustomers };
+    const PageComp = adminPages[page] || AdminDashboard;
+    return (
+      <div>
+        <div style={{background:'var(--sidebar)',padding:'0 32px',display:'flex',alignItems:'center',justifyContent:'space-between',height:64,position:'sticky',top:0,zIndex:100}}>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            <span style={{fontSize:24}}>🛍️</span>
+            <span style={{fontFamily:'Syne',fontWeight:700,fontSize:20,color:'#fff'}}>ShopEase</span>
+            <span style={{background:'var(--accent)',color:'#fff',fontSize:11,padding:'2px 8px',borderRadius:4,marginLeft:4,fontWeight:600}}>ADMIN</span>
+          </div>
+          <span style={{color:'#a8b2d8',fontSize:13}}>admin@shopease.com</span>
+        </div>
+        <div style={{display:'flex'}}>
+          <AdminSidebar activePage={page} setPage={setPage} logout={logout}/>
+          <PageComp setPage={setPage}/>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <AppContext.Provider value={ctx}>
+      <div>
+        {isAdmin ? renderAdminPage() :
+          user ? renderUserPage() :
+          page==='register' ? <RegisterPage setPage={setPage}/> :
+          page==='admin-login' ? <AdminLoginPage setPage={setPage}/> :
+          <LoginPage setPage={setPage}/>
+        }
+        {toastData && <Toast key={toastData.key} msg={toastData.msg} type={toastData.type} onClose={()=>setToastData(null)}/>}
+      </div>
+    </AppContext.Provider>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
